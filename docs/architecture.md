@@ -1,6 +1,8 @@
 # Architecture
 
-<!-- sources: src/draventis/__main__.py, src/draventis/model.py, src/draventis/config.py, src/draventis/zap.py, src/draventis/nuclei.py, src/draventis/defectdojo.py, charts/draventis/ -->
+<!-- sources: src/draventis/__main__.py, src/draventis/model.py, src/draventis/config.py,
+     src/draventis/zap.py, src/draventis/nuclei.py, src/draventis/defectdojo.py, charts/draventis/
+     -->
 
 draventis is a small Python CLI plus a Helm chart. The CLI is the
 **orchestrator + uploader**; the scanning is done by external binaries (ZAP,
@@ -68,7 +70,9 @@ draventis [--version] run [--all | --target NAME] [--schedule nightly|weekly]
 | `--no-nuclei` | Skip Nuclei even if enabled in config. |
 | `--dry-run` | Print what would run without executing. |
 
-You must provide at least one of `--all`, `--target NAME`, or `--schedule`. Exit codes: `0` all selected targets attempted OK, `1` at least one scan failed to produce a report, `2` bad arguments, config error, or no targets matched the selection.
+You must provide at least one of `--all`, `--target NAME`, or `--schedule`. Exit codes: `0` all
+selected targets attempted OK, `1` at least one scan failed to produce a report, `2` bad arguments,
+config error, or no targets matched the selection.
 
 The CronJobs run `draventis run --schedule <name>`, so each schedule scans only its own targets.
 
