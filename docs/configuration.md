@@ -94,6 +94,16 @@ from these values:
 | `nuclei.enabled` | `nuclei.enabled` |
 | `targets` | `targets:` |
 
+The chart also reads these values, which don't appear in `targets.yaml`:
+
+| Chart value | Default | Effect |
+|---|---|---|
+| `schedules.<name>.enabled` | `nightly`: `true`, `weekly`: `false` | Whether the CronJob for that schedule is created. |
+| `schedules.<name>.cron` | `nightly`: `"0 3 * * *"`, `weekly`: `"0 4 * * 0"` | CronJob schedule expression. |
+| `schedules.<name>.activeDeadlineSeconds` | `nightly`: `5400` | Kill a run that takes longer than this. |
+| `concurrencyPolicy` | `Forbid` | Skip a new run while the previous one is still going. |
+| `startingDeadlineSeconds` | `300` | Give up on a run that can't start within this many seconds. |
+
 Secrets are supplied separately (`secret.*` or `externalSecret.*`) and reach the
 container as env vars. See [Deployment](deployment.md). The full annotated
 values file is [`charts/draventis/values.yaml`](https://github.com/MagmaMoose/draventis/blob/main/charts/draventis/values.yaml).
