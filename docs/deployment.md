@@ -1,30 +1,32 @@
 # Deployment
 
-<!-- sources: charts/draventis/values.yaml, charts/draventis/templates/ -->
+<!-- sources: charts/draventis/values.yaml, charts/draventis/templates/, charts/draventis/Chart.yaml,
+     Dockerfile -->
 
-draventis installs on any Kubernetes cluster with Helm. It has no hard dependency
-on any particular secret store, ingress, or GitOps tool.
+draventis installs on any Kubernetes cluster with Helm. It needs no secret store, ingress or
+GitOps tool, and no access to the Kubernetes API. This page covers installing, upgrading and
+removing it, and what lands in the cluster. For a first install with checks, follow the
+[quickstart](getting-started/quickstart.md).
 
-## Quick start
+## Install
+
+The chart isn't in a Helm repository. Install it from a clone, at the release you want:
 
 ```bash
-helm install draventis ./charts/draventis \
-  --namespace security --create-namespace \
-  --set defectDojo.url=https://defectdojo.example.com \
-  --set secret.defectDojoToken=$DEFECTDOJO_TOKEN \
-  --set targets[0].name=my-site \
-  --set targets[0].url=https://my-site.example.com \
-  --set targets[0].policy=baseline \
-  --set targets[0].schedule=nightly
+git clone --branch v0.1.54 https://github.com/MagmaMoose/draventis.git && cd draventis
+helm install draventis ./charts/draventis -n security --create-namespace \
+  -f my-values.yaml --set secret.defectDojoToken="$DEFECTDOJO_TOKEN"
 ```
 
-For anything beyond one target, use a values file instead of `--set`:
+A values file for two targets, one passive and one active on staging:
 
 ```yaml
 # my-values.yaml
+image:
+  tag: v0.1.54
 defectDojo:
   url: https://defectdojo.example.com
-  productType: MyOrg
+  productType: Example Org
 nuclei:
   enabled: true
 targets:
@@ -34,7 +36,7 @@ targets:
     schedule: nightly
   - name: app-staging
     url: https://app.staging.example.com
-    product: myorg/app
+    product: example-org/app
     policy: full            # active, staging only
     schedule: weekly
 schedules:
@@ -42,94 +44,65 @@ schedules:
     enabled: true
 ```
 
-```bash
-helm install draventis ./charts/draventis -n security --create-namespace \
-  -f my-values.yaml \
-  --set secret.defectDojoToken=$DEFECTDOJO_TOKEN
-```
-
 !!! warning "Keep secrets out of your values file"
-    Pass `secret.defectDojoToken` (and any scan credentials) via `--set`,
-    `--set-file`, `helm secrets`, or an ExternalSecret. Never commit them.
+    Pass `secret.defectDojoToken` and scan credentials with `--set`, `--set-file`, or an
+    ExternalSecret (see [Provide the token and credentials](guides/provide-secrets.md)).
+    Never commit them.
 
 ## What gets created
 
-| Object | Purpose |
-|---|---|
-| `CronJob` (one per enabled schedule) | Runs `draventis run --schedule <name>` |
-| `ConfigMap` | The rendered `targets.yaml`, mounted at `/config` |
-| `Secret` *or* `ExternalSecret` | DefectDojo token + scan credentials (`envFrom`) |
-| `ServiceAccount` | No RBAC, token not mounted; draventis needs no cluster API |
+| Object | Name (release `draventis`) | Purpose |
+| --- | --- | --- |
+| `CronJob`, one per enabled schedule | `draventis-nightly`, `draventis-weekly` | Runs `draventis run --schedule <name>` |
+| `ConfigMap` | `draventis-config` | The rendered `targets.yaml`, mounted read-only at `/config` |
+| `Secret` or `ExternalSecret` | `draventis-secrets` | Token and credentials, loaded with `envFrom` |
+| `ServiceAccount` | `draventis` | No RBAC, token not mounted |
+
+Each Job's pod mounts an `emptyDir` at `/zap/wrk` for reports. It's the only place ZAP and
+Nuclei write results, and it disappears with the pod: the reports live on in DefectDojo, not
+in the cluster.
 
 ## The image
 
-The chart defaults to the published upstream image
-(`ghcr.io/magmamoose/draventis`, tag = chart `appVersion`). To run your own build,
-push it and override:
+`ghcr.io/magmamoose/draventis` is built from the repository's `Dockerfile`: the official ZAP
+image (pinned by digest), Nuclei `3.3.7`, the draventis package, and the plans at
+`/automation`. It runs as UID 1000.
+
+Every release pushes the image under its release tag (`v0.1.54`) and moves `latest`. The
+chart's default tag is its `appVersion`, `0.1.0`, which has no image, so always set
+`image.tag`. To run your own build, see [Customise the ZAP plans](guides/customise-zap-plans.md).
+
+## Upgrade
+
+Check out the new release tag, update `image.tag`, and run `helm upgrade` with the same values
+and `--set` flags you installed with. A run in progress isn't touched; the next run uses the
+new image and config. Release notes are on the
+[releases page](https://github.com/MagmaMoose/draventis/releases).
+
+## Uninstall
 
 ```bash
---set image.repository=registry.example.com/draventis --set image.tag=1.2.3
+helm uninstall draventis -n security
 ```
 
-## Secrets: plain Secret (default) vs External Secrets Operator
-
-**Plain Secret (default)**: works on any cluster, no extra operators. The chart
-creates a `Secret` from `secret.defectDojoToken` and `secret.env`.
-
-**External Secrets Operator**: if you run [ESO](https://external-secrets.io/),
-have it materialise the Secret from your store (Vault, AWS/GCP/Azure/OCI, …):
-
-```yaml
-externalSecret:
-  enabled: true
-  secretStoreRef:
-    name: cluster-secret-store
-    kind: ClusterSecretStore
-  data:
-    - secretKey: DOJO_TOKEN      # maps to DEFECTDOJO_TOKEN env var
-      remoteRef:
-        key: vault/dojo/token
-    - secretKey: SCAN_USER       # maps to ZAP_USER env var
-      remoteRef:
-        key: vault/scan/user
-    - secretKey: SCAN_PASS       # maps to ZAP_PASS env var
-      remoteRef:
-        key: vault/scan/pass
-```
-
-When `externalSecret.enabled=true` the chart emits an `ExternalSecret` (named the
-same as the plain Secret would be) and does not template the `secret` values, so
-the CronJob is unchanged.
-
-## Trigger a scan on demand
-
-CronJobs only fire on schedule. To run one immediately:
-
-```bash
-kubectl -n security create job --from=cronjob/draventis-nightly draventis-manual
-kubectl -n security logs -f job/draventis-manual
-```
-
-## Verify the rendered config
-
-```bash
-helm template draventis ./charts/draventis -f my-values.yaml \
-  --show-only templates/configmap.yaml
-```
+This removes the CronJobs, the ConfigMap, the Secret and the ServiceAccount. Delete any Job
+you created by hand yourself.
+Findings in DefectDojo stay.
 
 ## GitOps
 
-The chart is a plain Helm chart. Reference it from Argo CD, Flux
-`HelmRelease`, or `helm install` in CI. Nothing in the chart assumes a specific
-GitOps controller.
+It's a plain Helm chart with no hooks or CRDs of its own (the `ExternalSecret` needs ESO's CRD
+only when you enable it). Point Argo CD or a Flux `HelmRelease` at the `charts/draventis` path
+of this repository at a release tag, and keep the token in your secret store.
 
-## Operational notes
+## Operating notes
 
-- `concurrencyPolicy: Forbid` + `activeDeadlineSeconds` stop a hung scan from
-  piling up or running forever. `startingDeadlineSeconds: 300` (the default)
-  prevents the Kubernetes CronJob controller from locking up when a controller
-  outage causes more than 100 missed starts.
-- Heavy active scans can be pinned to specific nodes via `nodeSelector` /
-  `tolerations` / `affinity`.
-- An upload failure never fails the scan. Check CronJob logs for
-  `[draventis] upload failed (non-fatal)`.
+- `concurrencyPolicy: Forbid` and `activeDeadlineSeconds` stop a hung scan from piling up or
+  running for ever. `startingDeadlineSeconds: 300` keeps a CronJob that missed many starts
+  (a controller outage) from locking up.
+- Pin heavy active scans to specific nodes with `nodeSelector`, `tolerations` or `affinity`.
+- The scan pods need outbound HTTP(S) to every target and to DefectDojo, and nothing inbound.
+- Upload failures don't fail the Job. Watch the logs for `upload failed (non-fatal)`; see
+  [Troubleshooting](operations/troubleshooting.md).
+
+All the values are on the [Helm values reference](reference/helm-values.md).
