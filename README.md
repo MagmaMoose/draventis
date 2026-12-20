@@ -20,14 +20,16 @@ run. They talk through the chart's rendered config; neither imports the other.
 
 > **`policy: full` sends active attacks. Never point it at production.** `baseline` is
 > passive and production-safe; `full` and `api` actively attack the target and belong on
-> staging only. Nothing stops you setting it wrong, so set it deliberately —
-> see [Configuration](https://docs.magmamoose.com/draventis/configuration/).
+> staging only. Nothing stops you setting it wrong, so set it deliberately. See
+> [Scan policies](https://docs.magmamoose.com/draventis/reference/scan-policies/).
 
 ## Run it
 
 ```bash
+git clone https://github.com/MagmaMoose/draventis.git && cd draventis
 helm install draventis ./charts/draventis \
   --namespace security --create-namespace \
+  --set image.tag=v0.1.54 \
   --set defectDojo.url=https://defectdojo.example.com \
   --set secret.defectDojoToken=$DEFECTDOJO_TOKEN \
   --set targets[0].name=my-site \
@@ -35,16 +37,18 @@ helm install draventis ./charts/draventis \
   --set targets[0].policy=baseline
 ```
 
-Point it at your URLs and it does the rest. For a values file, authenticated scanning,
-or running a scan locally, see [Setup](https://docs.magmamoose.com/draventis/setup/).
+Set `image.tag` to a [release](https://github.com/MagmaMoose/draventis/releases): the
+chart's default tag has no image. For a values file, checks at each step, or a dry run on
+your laptop, see the [Quickstart](https://docs.magmamoose.com/draventis/getting-started/quickstart/).
 
 ## Documentation
 
 | | |
 | --- | --- |
-| [Setup](https://docs.magmamoose.com/draventis/setup/) | Install, run a scan locally, authenticated scanning |
-| [Configuration](https://docs.magmamoose.com/draventis/configuration/) | Targets, scan policies, schedules, every value |
+| [Quickstart](https://docs.magmamoose.com/draventis/getting-started/quickstart/) | First scan in your cluster, with checks |
+| [Configuration](https://docs.magmamoose.com/draventis/configuration/) | Targets, schedules, environment variables |
 | [Deployment](https://docs.magmamoose.com/draventis/deployment/) | Running it in a cluster |
+| [Integrations](https://docs.magmamoose.com/draventis/integrations/) | DefectDojo, Ponvara, Nievah and the rest of the suite |
 | [Architecture](https://docs.magmamoose.com/draventis/architecture/) · [Design](https://docs.magmamoose.com/draventis/design/) | How it works, and why it is shaped this way |
 
 ## Status

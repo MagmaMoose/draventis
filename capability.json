@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "repo": "draventis",
+  "private": false,
+  "file_issues_at": "MagmaMoose/draventis",
+  "action": {
+    "kind": "service"
+  },
+  "capabilities": [
+    {
+      "id": "scheduled-dast-scan",
+      "summary": "Scan deployed websites and APIs on a nightly or weekly schedule with OWASP ZAP (and optionally Nuclei), installed once per Kubernetes cluster as a Helm chart; a site joins by being added as a target.",
+      "ecosystems": ["web", "http", "kubernetes", "helm"],
+      "inputs": ["targets", "url", "policy", "schedule", "schedules", "nuclei.enabled"],
+      "excludes": [
+        "not a pull-request gate: no diff gating, no PR comments, no CI step; the result is a running baseline in DefectDojo",
+        "no source code, dependency, secret or infrastructure-as-code scanning (that is Chargate)",
+        "no scan of an ephemeral per-pull-request environment",
+        "no logged-in scanning out of the box: the shipped ZAP plans carry no authentication block, so pages behind a login are not reached unless you add one to a plan and build your own image",
+        "nothing stops an active policy being pointed at production",
+        "the chart is not published to a Helm repository; install it from a clone, and set image.tag because the chart's default tag has no image",
+        "runs only as Kubernetes CronJobs (or the container by hand); no hosted service, API or UI"
+      ],
+      "doc": "docs/guides/add-targets.md"
+    },
+    {
+      "id": "active-web-vulnerability-scan",
+      "summary": "Run ZAP's active scanner and Ajax spider, plus Nuclei -dast fuzzing when enabled, against a staging site to confirm injection, XSS and similar runtime bugs.",
+      "ecosystems": ["web", "http"],
+      "inputs": ["policy", "nuclei.enabled", "schedules"],
+      "excludes": [
+        "staging only: it submits forms and attack payloads and can change data",
+        "the shipped plan excludes only paths matching .*/logout.* and .*/admin/delete.*; other exclusions need a custom plan and image",
+        "capped at 60 minutes of active scanning per target and the schedule's activeDeadlineSeconds per run"
+      ],
+      "doc": "docs/guides/scan-staging-actively.md"
+    },
+    {
+      "id": "openapi-api-dast",
+      "summary": "Import a service's OpenAPI document into ZAP and actively scan every documented operation.",
+      "ecosystems": ["openapi", "rest", "http"],
+      "inputs": ["openapi", "policy"],
+      "excludes": [
+        "OpenAPI only: no GraphQL or SOAP plan is shipped",
+        "Nuclei does not read the spec; it scans the target URL only",
+        "the spec must be reachable by URL from the cluster; a local file is not accepted",
+        "the api plan excludes no paths"
+      ],
+      "doc": "docs/guides/scan-an-openapi-service.md"
+    },
+    {
+      "id": "dast-findings-to-defectdojo",
+      "summary": "Reimport ZAP and Nuclei reports into DefectDojo per target (product, engagement 'DAST - <name>', tests 'ZAP Scan' and 'Nuclei Scan'), auto-creating the context and closing findings that disappeared.",
+      "ecosystems": ["defectdojo"],
+      "inputs": ["defectDojo.url", "product", "defectDojo.engagementPrefix", "defectDojo.productType", "defectDojo.closeOldFindings", "defectDojo.autoCreateContext", "tags"],
+      "excludes": [
+        "DefectDojo is the only sink: no SARIF, GitHub code scanning or issue output (GitHub issues come from Ponvara reading DefectDojo)",
+        "findings are uploaded with verified=false",
+        "a failed upload never fails the run; it shows only in the log",
+        "no SLA or severity mapping of its own; DefectDojo applies those"
+      ],
+      "doc": "docs/reference/defectdojo-upload.md"
+    }
+  ]
+}

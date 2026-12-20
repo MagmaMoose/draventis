@@ -7,11 +7,42 @@ docs_dir: docs
 
 nav:
   - Home: index.md
-  - Setup: setup.md
-  - Deployment: deployment.md
-  - Configuration: configuration.md
-  - Architecture: architecture.md
-  - Design: design.md
+  - Getting started:
+      - Quickstart: getting-started/quickstart.md
+  - Guides:
+      - Try it without a cluster: guides/try-without-a-cluster.md
+      - Add targets: guides/add-targets.md
+      - Scan staging actively: guides/scan-staging-actively.md
+      - Scan an OpenAPI service: guides/scan-an-openapi-service.md
+      - Provide the token and credentials: guides/provide-secrets.md
+      - Run a scan now: guides/run-a-scan-now.md
+      - Customise the ZAP plans: guides/customise-zap-plans.md
+  - Reference:
+      - targets.yaml and environment: configuration.md
+      - Helm values: reference/helm-values.md
+      - CLI: reference/cli.md
+      - Scan policies: reference/scan-policies.md
+      - DefectDojo upload: reference/defectdojo-upload.md
+  - Operations:
+      - Deployment: deployment.md
+      - Troubleshooting: operations/troubleshooting.md
+  - Explanation:
+      - Architecture: architecture.md
+      - Design: design.md
+      - Security: security.md
+  - Integrations:
+      - Overview: integrations/index.md
+      - Ponvara: integrations/ponvara.md
+      - Nievah: integrations/nievah.md
+      - Chargate: integrations/chargate.md
+      - Diatreme: integrations/diatreme.md
+      - Brimyr: integrations/brimyr.md
+      - Tremvok: integrations/tremvok.md
+      - Caldrith: integrations/caldrith.md
+  - Contributing:
+      - Local development: setup.md
+  - Glossary: glossary.md
+  - Roadmap: roadmap.md
 
 extra:
   social:
