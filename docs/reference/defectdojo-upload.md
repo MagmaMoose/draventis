@@ -51,7 +51,7 @@ that's gone is closed. Findings arrive with `verified` false.
 | 2xx | `reimported <report> (HTTP <status>)`, plus a link `<url>/test/<id>` when the response has `test_id` or `test` | none |
 | non-2xx | `upload failed (non-fatal): HTTP <code>: <first 500 characters of the body>` | none |
 | network error, timeout, missing report | `upload failed (non-fatal): <error>` | none |
-| token variable empty | `WARNING: DEFECTDOJO_TOKEN is empty; skipping upload of <report>` | none, no request sent |
+| token variable empty | `WARNING: <token_env> is empty; skipping upload of <report>`, where `<token_env>` is `DEFECTDOJO_TOKEN` unless you changed `defectdojo.token_env` | none, no request sent |
 | no `url` | `DefectDojo sink disabled (no url); skipping upload of <report>` | none, no request sent |
 
 An upload never changes the exit code. A flaky DefectDojo can't fail a scan, which also means
