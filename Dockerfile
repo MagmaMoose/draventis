@@ -15,7 +15,7 @@
 
 # Pinned by digest for reproducible, verifiable builds (this is the multi-arch
 # manifest list for the :stable tag; buildx still selects the right arch).
-FROM ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+FROM ghcr.io/zaproxy/zaproxy:stable@sha256:fe2488fefce791fb4cb8588a19b0a3b055f50c66fb6fb729e0f91e3a2c9d88d8
 
 # Pin the Nuclei release. Override at build time: --build-arg NUCLEI_VERSION=x.y.z
 ARG NUCLEI_VERSION=3.3.7
