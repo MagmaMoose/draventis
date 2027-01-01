@@ -51,7 +51,7 @@ failures.
 
 | Code | Meaning |
 | --- | --- |
-| `0` | Every selected target produced a ZAP report (or `--dry-run`). Uploads may still have been skipped or failed: read the log. |
+| `0` | No selected target failed its ZAP run. A ZAP exit code of `0` with no report still counts as success here, and the upload then logs `cannot read report`. Uploads may also have been skipped or failed: read the log. |
 | `1` | At least one target had no ZAP report or raised an error. |
 | `2` | No selection flag, a config error, no target matched the selection, or an argument error from the parser. |
 
